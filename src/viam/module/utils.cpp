@@ -235,9 +235,10 @@ Eigen::VectorXd read_limit_vector(const viam::sdk::ResourceConfig& config, const
     return result;
 }
 
-void narrow_to_configured_limits(viam::sdk::KinematicModel& model,
-                                 const Eigen::VectorXd& velocity_rad_per_sec,
-                                 const Eigen::VectorXd& acceleration_rad_per_sec2) {
+viam::sdk::KinematicModel kinematic_model_for_config(viam::sdk::KinematicModel model,
+                                                     const Eigen::VectorXd& velocity_rad_per_sec,
+                                                     const Eigen::VectorXd& acceleration_rad_per_sec2,
+                                                     double trajectory_sampling_freq_hz) {
     if (velocity_rad_per_sec.size() != acceleration_rad_per_sec2.size()) {
         throw std::invalid_argument(std::format("velocity limits ({} joints) and acceleration limits ({} joints) must be the same length",
                                                 velocity_rad_per_sec.size(),
@@ -268,24 +269,6 @@ void narrow_to_configured_limits(viam::sdk::KinematicModel& model,
     }
 
     model.narrow_joint_limits(limits);
-}
-
-viam::sdk::KinematicModel kinematic_model_for_config(viam::sdk::KinematicModel model,
-                                                     const Eigen::VectorXd& velocity_rad_per_sec,
-                                                     const Eigen::VectorXd& acceleration_rad_per_sec2,
-                                                     double trajectory_sampling_freq_hz) {
-    // validate_config_ accepts a configured DOF that disagrees with the model's joint count (a
-    // scalar paired with an array of another length, for instance). that has always been served as
-    // the file without limits, so we keep doing that and warn. anything else narrowing refuses is
-    // left to throw.
-    const auto joint_count = std::ssize(model.joints());
-    if (velocity_rad_per_sec.size() != joint_count || acceleration_rad_per_sec2.size() != joint_count) {
-        VIAM_SDK_LOG(warn) << "serving kinematic model `" << model.name() << "` without velocity or acceleration limits: it has "
-                           << joint_count << " joints but " << velocity_rad_per_sec.size() << " velocity and "
-                           << acceleration_rad_per_sec2.size() << " acceleration limits were configured";
-    } else {
-        narrow_to_configured_limits(model, velocity_rad_per_sec, acceleration_rad_per_sec2);
-    }
 
     // the file may carry properties of its own, and we only mean to replace the frequency.
     auto properties = model.properties().value_or(viam::sdk::KinematicProperties{});

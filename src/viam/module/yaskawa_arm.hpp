@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <boost/asio/io_context.hpp>
 #include <filesystem>
@@ -10,6 +11,7 @@
 #include <shared_mutex>
 #include <stop_token>
 #include <string>
+#include <string_view>
 
 #include <Eigen/Core>
 #include <thread>
@@ -38,8 +40,12 @@ class YaskawaArm final : public Arm, public std::enable_shared_from_this<Yaskawa
     /// @brief Returns the common ModelFamily for all implementations
     static const ModelFamily& model_family();
 
+    /// The arm models the module registers. Each one needs a kinematics/<name>.json model file in
+    /// the package, since an arm whose file is missing fails to configure.
+    static constexpr auto k_supported_models = std::to_array<std::string_view>({"gp12", "gp180-120", "gp35l", "gp8", "gp20hl"});
+
     /// @brief Returns a Model in the correct family for the given model name.
-    static Model model(std::string model_name);
+    static Model model(std::string_view model_name);
 
     /// @brief Returns a registration for each model of ARM supported by this
     /// class.
@@ -93,7 +99,7 @@ class YaskawaArm final : public Arm, public std::enable_shared_from_this<Yaskawa
     /// We do not override the deprecated get_kinematics on purpose. The model files are no longer
     /// SVA, so there is no raw file to serve, and viam-server from v1.15.0 writes the SVA bytes
     /// its own clients still read from this model. An older viam-server gets no kinematics from us.
-    ::viam::sdk::KinematicModel get_kinematic_model(const ::viam::sdk::kinematics_options& options, const ProtoStruct& extra) override;
+    KinematicModel get_kinematic_model(const kinematics_options& options, const ProtoStruct& extra) override;
 
     /// @brief Stops the Arm.
     /// @param extra Extra arguments to pass to the resource's `stop` method.
@@ -204,7 +210,7 @@ class YaskawaArm final : public Arm, public std::enable_shared_from_this<Yaskawa
     Eigen::VectorXd velocity_limits_;
     Eigen::VectorXd acceleration_limits_;
     double trajectory_sampling_freq_{3.0};
-    ::viam::sdk::KinematicModel kinematic_model_;
+    KinematicModel kinematic_model_;
     double waypoint_dedup_tolerance_rad_{1e-3};
     bool use_new_trajectory_planner_{k_default_enable_new_trajectory_planner};
     bool use_legacy_trajectory_planner_{k_default_enable_legacy_trajectory_planner};

@@ -281,14 +281,14 @@ const ModelFamily& YaskawaArm::model_family() {
     return family;
 }
 
-Model YaskawaArm::model(std::string model_name) {
-    return {model_family(), std::move(model_name)};
+Model YaskawaArm::model(std::string_view model_name) {
+    return {model_family(), std::string{model_name}};
 }
 
 std::vector<std::shared_ptr<ModelRegistration>> YaskawaArm::create_model_registrations(boost::asio::io_context& io_context) {
     const auto arm = API::get<Arm>();
     const auto registration_factory = [&](auto m) {
-        const auto model = YaskawaArm::model(std::string{m});
+        const auto model = YaskawaArm::model(m);
         return std::make_shared<ModelRegistration>(
             arm,
             model,
@@ -394,7 +394,7 @@ void YaskawaArm::configure_(const Dependencies&, const ResourceConfig& config) {
     // touches these members, so what we publish is what a move without an override will use.
     const auto model_file_path = resource_root_ / "kinematics" / (model_.model_name() + ".json");
     kinematic_model_ = kinematic_model_for_config(
-        viam::sdk::KinematicModel::from_file(model_file_path), velocity_limits_, acceleration_limits_, trajectory_sampling_freq_);
+        KinematicModel::from_file(model_file_path), velocity_limits_, acceleration_limits_, trajectory_sampling_freq_);
 
     auto waypoint_dedup_tolerance_deg = find_config_attribute<double>(config, "waypoint_deduplication_tolerance_deg");
     waypoint_dedup_tolerance_rad_ =
@@ -703,7 +703,7 @@ YaskawaArm::stream_outcome YaskawaArm::move_through_joint_positions_streamed(
     throw std::logic_error("move_through_joint_positions_streamed: unhandled exit_reason");
 }
 
-::viam::sdk::KinematicModel YaskawaArm::get_kinematic_model(const ::viam::sdk::kinematics_options&, const ProtoStruct&) {
+KinematicModel YaskawaArm::get_kinematic_model(const kinematics_options&, const ProtoStruct&) {
     // the shipped model files carry no meshes, so there is nothing for the options to select.
     const std::shared_lock rlock{config_mutex_};
     return kinematic_model_;
