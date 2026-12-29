@@ -24,6 +24,8 @@ using viam::sdk::RevoluteJoint;
 
 // These are built field by field since the build treats a designated initializer that leaves a
 // member out as an error.
+// TODO(RSDK-15080): use designated initializers once the SDK structs have default member
+// initializers.
 viam::sdk::KinematicLink link(std::string id, std::string parent) {
     viam::sdk::KinematicLink result;
     result.id = std::move(id);
